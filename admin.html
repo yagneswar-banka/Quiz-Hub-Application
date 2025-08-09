@@ -1,0 +1,545 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>QuizMaster — Admin Panel</title>
+  <style>
+    :root {
+      --bg-1: #f9fafb; /* Light gray */
+      --bg-2: #e5e7eb; /* Softer gray */
+      --card: rgba(255,255,255,0.8); /* Subtle white card */
+      --glass: rgba(255,255,255,0.9); /* Subtle glass effect */
+      --muted: #6b7280; /* Soft gray for secondary text */
+      --accent-a: #1e3a8a; /* Deep blue */
+      --accent-b: #b89778; /* Muted gold */
+      --glow: 0 4px 20px rgba(0,0,0,0.1); /* Subtle shadow */
+      --radius: 12px;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0 }
+    html, body { height: 100% }
+    body {
+      min-height: 100vh;
+      background: linear-gradient(180deg, var(--bg-1), var(--bg-2));
+      color: #1f2937; /* Dark gray text */
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      padding: 32px 24px;
+    }
+
+    header { display: flex; align-items: center; justify-content: space-between; max-width: 1280px; margin: 0 auto 24px }
+    .brand { display: flex; align-items: center; gap: 14px }
+    .logo { width: 56px; height: 56px; border-radius: 12px; display: grid; place-items: center; background: linear-gradient(135deg, var(--accent-a), var(--accent-b)); font-weight: 800; color: white; box-shadow: var(--glow) }
+    .title { font-weight: 700; font-size: 24px }
+    .nav a { color: var(--muted); text-decoration: none; margin-left: 20px; font-size: 16px; transition: color 0.2s }
+    .nav a:hover { color: var(--accent-a) }
+
+    .container { max-width: 1280px; margin: 0 auto }
+    .section { margin-bottom: 32px }
+    .section h2 { font-size: 28px; margin-bottom: 12px; color: #1f2937 }
+    .category-block { margin-bottom: 24px }
+    .category-block h3 { font-size: 20px; color: var(--accent-a); margin-bottom: 12px; border-bottom: 1px solid rgba(0,0,0,0.1); padding-bottom: 8px }
+    .form-group { margin-bottom: 16px }
+    .form-group label { display: block; color: #1f2937; font-weight: 600; margin-bottom: 8px }
+    .form-group input, .form-group select { width: 100%; padding: 12px; border-radius: 10px; border: 1px solid rgba(0,0,0,0.1); background: var(--card); color: #1f2937 }
+    .form-group input:focus, .form-group select:focus { outline: none; border-color: var(--accent-a) }
+    .btn { background: linear-gradient(90deg, var(--accent-a), var(--accent-b)); padding: 12px 18px; border-radius: 12px; border: none; color: white; font-weight: 600; cursor: pointer; box-shadow: var(--glow); transition: transform 0.18s }
+    .btn:active { transform: translateY(2px) }
+    .btn.ghost { background: transparent; border: 1px solid var(--accent-a); color: var(--accent-a) }
+
+    .question-list { display: grid; gap: 14px }
+    .question-item { padding: 14px; border-radius: 10px; background: var(--glass); border: 1px solid rgba(0,0,0,0.08) }
+    .question-item .q-text { font-weight: 600; color: #1f2937 }
+    .question-item .q-meta { color: var(--muted); font-size: 14px; margin-top: 8px }
+
+    .leaderboard { max-width: 960px; background: var(--card); padding: 20px; border-radius: 12px; border: 1px solid rgba(0,0,0,0.1) }
+    .lb-list { display: grid; gap: 14px }
+    .lb-item { display: flex; align-items: center; justify-content: space-between; padding: 14px; border-radius: 10px; background: var(--glass); border: 1px solid rgba(0,0,0,0.08) }
+
+    .stats-card { padding: 20px; border-radius: 12px; background: var(--card); border: 1px solid rgba(0,0,0,0.1); text-align: center }
+    .stats-card h3 { font-size: 24px; color: #1f2937; margin-bottom: 10px }
+    .stats-card p { font-size: 48px; color: var(--accent-a); font-weight: 800 }
+
+    .password-overlay { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; z-index: 300; background: rgba(0,0,0,0.5); backdrop-filter: blur(4px) }
+    .password-card { width: min(560px, 94%); background: var(--glass); padding: 24px; border-radius: 16px; border: 1px solid rgba(0,0,0,0.1); box-shadow: var(--glow); text-align: center }
+    .password-card h2 { color: var(--accent-a); margin-bottom: 10px }
+    .password-card p { color: var(--muted); margin-bottom: 18px }
+    .password-input { width: 80%; padding: 14px; border-radius: 10px; border: 1px solid rgba(0,0,0,0.1); background: var(--card); color: #1f2937 }
+    .password-input:focus { outline: none; border-color: var(--accent-a) }
+    .error-message { color: #dc2626; font-size: 14px; margin-top: 10px; display: none }
+
+    @media (max-width: 760px) {
+      .section h2 { font-size: 24px }
+      .category-block h3 { font-size: 18px }
+      .form-group input, .form-group select { font-size: 14px }
+      .stats-card p { font-size: 36px }
+    }
+    @media (max-width: 480px) {
+      .section h2 { font-size: 20px }
+      .category-block h3 { font-size: 16px }
+      .form-group input, .form-group select { padding: 10px }
+      .stats-card p { font-size: 32px }
+      .password-card { padding: 20px }
+    }
+  </style>
+</head>
+<body>
+  <div class="password-overlay" id="passwordOverlay">
+    <div class="password-card">
+      <h2>Admin Access</h2>
+      <p>Enter the admin password to access the panel</p>
+      <input type="password" id="adminPassword" class="password-input" placeholder="Enter password" aria-label="Admin password" />
+      <div class="error-message" id="errorMessage">Incorrect password, please try again.</div>
+      <div style="margin-top:14px">
+        <button class="btn" id="passwordSubmit">Submit</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="adminContent" style="display:none">
+    <header class="container">
+      <div class="brand"><div class="logo"><h1>🤖</h1></div><div class="title">QuizMaster Admin</div></div>
+      <button class="btn ghost" id="resetLb">Reset Leaderboard</button>
+      <nav class="nav"><a href="./index.html">Back to Quiz</a></nav>
+    </header>
+
+    <main class="container">
+      <section class="section">
+        <h2>Add New Question</h2>
+        <div class="form-group">
+          <label for="addQuestionText">Question</label>
+          <input id="addQuestionText" placeholder="Enter question" aria-label="Question text" required />
+        </div>
+        <div class="form-group">
+          <label for="addOption1">Option 1</label>
+          <input id="addOption1" placeholder="Option 1" aria-label="Option 1" required />
+        </div>
+        <div class="form-group">
+          <label for="addOption2">Option 2</label>
+          <input id="addOption2" placeholder="Option 2" aria-label="Option 2" required />
+        </div>
+        <div class="form-group">
+          <label for="addOption3">Option 3</label>
+          <input id="addOption3" placeholder="Option 3" aria-label="Option 3" required />
+        </div>
+        <div class="form-group">
+          <label for="addOption4">Option 4</label>
+          <input id="addOption4" placeholder="Option 4" aria-label="Option 4" required />
+        </div>
+        <div class="form-group">
+          <label for="addCorrect">Correct Answer (0-3)</label>
+          <input id="addCorrect" type="number" min="0" max="3" placeholder="0" aria-label="Correct answer index" required />
+        </div>
+        <div class="form-group">
+          <label for="addCategory">Category</label>
+          <select id="addCategory" aria-label="Question category">
+            <option value="general">General Knowledge</option>
+            <option value="science">Science</option>
+            <option value="history">History</option>
+            <option value="webdev">Web Development</option>
+            <option value="math">Mathematics</option>
+            <option value="coding">Coding</option>
+          </select>
+        </div>
+        <button class="btn" id="addQuestionBtn">Add Question</button>
+      </section>
+
+      <section class="section">
+        <h2>Edit Questions</h2>
+        <div id="categoryBlocks">
+          <div class="category-block">
+            <h3>General Knowledge</h3>
+            <div class="question-list" data-cat="general"></div>
+          </div>
+          <div class="category-block">
+            <h3>Science</h3>
+            <div class="question-list" data-cat="science"></div>
+          </div>
+          <div class="category-block">
+            <h3>History</h3>
+            <div class="question-list" data-cat="history"></div>
+          </div>
+          <div class="category-block">
+            <h3>Web Development</h3>
+            <div class="question-list" data-cat="webdev"></div>
+          </div>
+          <div class="category-block">
+            <h3>Mathematics</h3>
+            <div class="question-list" data-cat="math"></div>
+          </div>
+          <div class="category-block">
+            <h3>Coding</h3>
+            <div class="question-list" data-cat="coding"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section">
+        <h2>Leaderboard</h2>
+        <div class="leaderboard" id="lbCard">
+          <div class="lb-list" id="lbList"></div>
+        </div>
+      </section>
+
+      <section class="section">
+        <h2>Test Statistics</h2>
+        <div class="stats-card">
+          <h3>Total Students Tested</h3>
+          <p id="totalStudents">0</p>
+        </div>
+      </section>
+
+      <section class="section">
+        <h2>Reset Password</h2>
+        <div class="stats-card">
+          <div class="form-group">
+            <label for="currentPassword">Current Password</label>
+            <input type="password" id="currentPassword" class="password-input" placeholder="Enter current password" aria-label="Current password" required />
+          </div>
+          <div class="form-group">
+            <label for="newPassword">New Password</label>
+            <input type="password" id="newPassword" class="password-input" placeholder="Enter new password" aria-label="New password" required />
+          </div>
+          <div class="form-group">
+            <label for="confirmPassword">Confirm New Password</label>
+            <input type="password" id="confirmPassword" class="password-input" placeholder="Confirm new password" aria-label="Confirm new password" required />
+          </div>
+          <div class="error-message" id="resetErrorMessage" style="display:none">Incorrect current password or new passwords do not match.</div>
+          <button class="btn" id="resetPasswordBtn">Reset Password</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    // Initialize password from localStorage, default to 'admin123'
+    let ADMIN_PASSWORD = localStorage.getItem('qm_admin_password') || 'admin123';
+
+    let BANK = JSON.parse(localStorage.getItem('qm_bank')) || {
+      general: [
+        {q:'Which continent is the largest by area?', opts:['Asia','Africa','North America','Europe'], a:0},
+        {q:'Who was the first Prime Minister in India?', opts:['Jawaharlal Nehru','APJ Abdul Kalam','Rajiv Gandhi','Narendra Modi'], a:0},
+        {q:'How many states are there in India?', opts:['32','26','28','31'], a:2},
+        {q:'Which IPL team won trophy in 2025?', opts:['CSK','DC','RCB','PK'], a:2},
+        {q:'Which country hosted the 2016 Summer Olympics?', opts:['China','Brazil','UK','Russia'], a:1},
+      ],
+      science: [
+        {q:'What gas do plants release during photosynthesis?', opts:['Oxygen','Carbon Dioxide','Nitrogen','Hydrogen'], a:0},
+        {q:'The human heart has how many chambers?', opts:['2','3','4','5'], a:2},
+        {q:'Which part of the cell contains genetic material?', opts:['Cytoplasm','DNA','Mitochondria','Nucleus'], a:3},
+        {q:'Earth is located in which galaxy?', opts:['Milky Way','Andromeda','Whirlpool','Sombrero'], a:0},
+        {q:'Which vitamin is produced when skin is exposed to sunlight?', opts:['A','B12','C','D'], a:3},
+      ],
+      history: [
+        {q:'Who discovered America in 1492?', opts:['Christopher Columbus','Marco Polo','Vasco da Gama','James Cook'], a:0},
+        {q:'Which empire built the Colosseum?', opts:['Greek','Roman','Ottoman','Persian'], a:1},
+        {q:'Who was the first Emperor of China?', opts:['Sun Yat-sen','Qin Shi Huang','Kublai Khan','Mao Zedong'], a:1},
+        {q:'The Berlin Wall fell in which year?', opts:['1989','1991','1985','1995'], a:0},
+        {q:'Who was known as the Iron Lady?', opts:['Angela Merkel','Margaret Thatcher','Indira Gandhi','Golda Meir'], a:1},
+      ],
+      webdev: [
+        {q:'Which HTML element is used for the largest heading?', opts:['h6','h1','heading','title'], a:1},
+        {q:'Which CSS property sets the background color?', opts:['color','background-color','bgcolor','background-style'], a:1},
+        {q:'JavaScript is primarily used for?', opts:['Styling','Structuring content','Making pages interactive','Database management'], a:2},
+        {q:'Which protocol is used for secure HTTP?', opts:['FTP','HTTPS','SFTP','HTTP'], a:1},
+        {q:'Which tag is used to link JavaScript files?', opts:['link','script','js','style'], a:1},
+      ],
+      math: [
+        {q:'What is 15 × 6?', opts:['80','90','100','85'], a:1},
+        {q:'What is the cube of 3?', opts:['9','27','81','64'], a:1},
+        {q:'What is 45 ÷ 5?', opts:['9','8','10','7'], a:0},
+        {q:'What is the value of π (up to 2 decimal places)?', opts:['3.12','3.14','3.15','3.16'], a:1},
+        {q:'What is 25% of 200?', opts:['25','40','50','60'], a:2},
+      ],
+      coding: [
+        {q:'In Python, which keyword is used to define a function?', opts:['func','def','function','define'], a:1},
+        {q:'Which keyword is used to define a class in Java?', opts:['struct','class','define','object'], a:1},
+        {q:'Which header file is needed for printf() in C?', opts:['<conio.h>','<stdio.h>','<stdlib.h>','<string.h>'], a:1},
+        {q:'Which method is the entry point for a Java program?', opts:['main()','start()','init()','run()'], a:0},
+        {q:'Which operator is used for equality check in C/Java?', opts:['=','==','!=','==='], a:1},
+      ]
+    };
+
+    function saveBank() { localStorage.setItem('qm_bank', JSON.stringify(BANK)) }
+
+    function renderQuestionList() {
+      const categories = ['general', 'science', 'history', 'webdev', 'math', 'coding'];
+      categories.forEach(cat => {
+        const questionList = document.querySelector(`.question-list[data-cat="${cat}"]`);
+        questionList.innerHTML = '';
+        if (!BANK[cat] || BANK[cat].length === 0) {
+          questionList.innerHTML = '<div style="color:var(--muted)">No questions in this category.</div>';
+          return;
+        }
+        BANK[cat].forEach((q, i) => {
+          const el = document.createElement('div');
+          el.className = 'question-item';
+          el.innerHTML = `
+            <div class="q-text">${q.q}</div>
+            <div class="q-meta">Options: ${q.opts.join(', ')} | Correct: ${q.opts[q.a]}</div>
+            <div style="margin-top:12px">
+              <button class="btn ghost edit-btn" data-cat="${cat}" data-idx="${i}">Edit</button>
+              <button class="btn ghost delete-btn" data-cat="${cat}" data-idx="${i}">Delete</button>
+            </div>
+          `;
+          questionList.appendChild(el);
+        });
+      });
+      document.querySelectorAll('.edit-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const cat = btn.dataset.cat;
+          const idx = +btn.dataset.idx;
+          const q = BANK[cat][idx];
+          const editForm = document.createElement('div');
+          editForm.className = 'form-group';
+          editForm.innerHTML = `
+            <h3 style="color:#1f2937">Edit Question</h3>
+            <div class="form-group">
+              <label>Question</label>
+              <input id="editQuestionText" value="${q.q}" aria-label="Edit question text" required />
+            </div>
+            <div class="form-group">
+              <label>Option 1</label>
+              <input id="editOption1" value="${q.opts[0]}" aria-label="Edit option 1" required />
+            </div>
+            <div class="form-group">
+              <label>Option 2</label>
+              <input id="editOption2" value="${q.opts[1]}" aria-label="Edit option 2" required />
+            </div>
+            <div class="form-group">
+              <label>Option 3</label>
+              <input id="editOption3" value="${q.opts[2]}" aria-label="Edit option 3" required />
+            </div>
+            <div class="form-group">
+              <label>Option 4</label>
+              <input id="editOption4" value="${q.opts[3]}" aria-label="Edit option 4" required />
+            </div>
+            <div class="form-group">
+              <label>Correct Answer (0-3)</label>
+              <input id="editCorrect" type="number" min="0" max="3" value="${q.a}" aria-label="Edit correct answer index" required />
+            </div>
+            <div class="form-group">
+              <label>Category</label>
+              <select id="editCategory" aria-label="Edit question category">
+                <option value="general" ${cat === 'general' ? 'selected' : ''}>General Knowledge</option>
+                <option value="science" ${cat === 'science' ? 'selected' : ''}>Science</option>
+                <option value="history" ${cat === 'history' ? 'selected' : ''}>History</option>
+                <option value="webdev" ${cat === 'webdev' ? 'selected' : ''}>Web Development</option>
+                <option value="math" ${cat === 'math' ? 'selected' : ''}>Mathematics</option>
+                <option value="coding" ${cat === 'coding' ? 'selected' : ''}>Coding</option>
+              </select>
+            </div>
+            <button class="btn" id="saveEditBtn">Save Changes</button>
+            <button class="btn ghost" id="cancelEditBtn">Cancel</button>
+          `;
+          const questionList = document.querySelector(`.question-list[data-cat="${cat}"]`);
+          questionList.prepend(editForm);
+          document.getElementById('editQuestionText').focus();
+          document.getElementById('saveEditBtn').addEventListener('click', () => {
+            const newQ = {
+              q: document.getElementById('editQuestionText').value.trim(),
+              opts: [
+                document.getElementById('editOption1').value.trim(),
+                document.getElementById('editOption2').value.trim(),
+                document.getElementById('editOption3').value.trim(),
+                document.getElementById('editOption4').value.trim(),
+              ],
+              a: +document.getElementById('editCorrect').value
+            };
+            const newCat = document.getElementById('editCategory').value;
+            if (newQ.q && newQ.opts.every(o => o) && newQ.a >= 0 && newQ.a <= 3) {
+              if (newCat !== cat) {
+                BANK[cat].splice(idx, 1);
+                if (!BANK[newCat]) BANK[newCat] = [];
+                BANK[newCat].push(newQ);
+              } else {
+                BANK[cat][idx] = newQ;
+              }
+              saveBank();
+              renderQuestionList();
+            } else {
+              alert('Please fill all fields correctly. Correct answer must be between 0 and 3.');
+            }
+          });
+          document.getElementById('cancelEditBtn').addEventListener('click', () => { editForm.remove() });
+        });
+      });
+      document.querySelectorAll('.delete-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (confirm('Are you sure you want to delete this question?')) {
+            const cat = btn.dataset.cat;
+            const idx = +btn.dataset.idx;
+            BANK[cat].splice(idx, 1);
+            if (BANK[cat].length === 0) delete BANK[cat];
+            saveBank();
+            renderQuestionList();
+          }
+        });
+      });
+    }
+
+    function renderLeaderboard() {
+  const data = JSON.parse(localStorage.getItem('qm_lb') || '[]');
+  const lbList = document.getElementById('lbList'); lbList.innerHTML = '';
+  if (data.length === 0) {
+    lbList.innerHTML = '<div style="color:var(--muted)">No scores yet — start a quiz!</div>';
+    return;
+  }
+  data.forEach((r, i) => {
+    const el = document.createElement('div'); el.className = 'lb-item';
+    el.innerHTML = `
+      <div style="display:flex;gap:14px;align-items:center">
+        <div style="width:48px;height:48px;border-radius:10px;display:grid;place-items:center;background:linear-gradient(90deg,var(--accent-a),var(--accent-b));font-weight:800;color:white">${i + 1}</div>
+        <div>
+          <div style="font-weight:700;color:#1f2937">${r.name}</div>
+          <div style="color:var(--muted);font-size:13px">${new Date(r.date).toLocaleString()}</div>
+        </div>
+      </div>
+      <div style="font-weight:800;color:#1f2937">${r.score}</div>
+    `;
+    lbList.appendChild(el);
+  });
+}
+
+    function renderStats() {
+      const data = JSON.parse(localStorage.getItem('qm_lb') || '[]');
+      const uniqueStudents = new Set(data.map(r => r.name)).size;
+      document.getElementById('totalStudents').textContent = uniqueStudents;
+    }
+
+    document.getElementById('passwordSubmit').addEventListener('click', () => {
+      const password = document.getElementById('adminPassword').value;
+      if (password === ADMIN_PASSWORD) {
+        document.getElementById('passwordOverlay').style.display = 'none';
+        document.getElementById('adminContent').style.display = 'block';
+        renderQuestionList();
+        renderLeaderboard();
+        renderStats();
+        document.getElementById('addQuestionText').focus();
+      } else {
+        document.getElementById('errorMessage').style.display = 'block';
+        document.getElementById('adminPassword').value = '';
+        document.getElementById('adminPassword').focus();
+      }
+    });
+
+    document.getElementById('adminPassword').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') document.getElementById('passwordSubmit').click();
+      if (e.key === 'Escape') {
+        document.getElementById('adminPassword').value = '';
+        document.getElementById('errorMessage').style.display = 'none';
+      }
+    });
+
+    document.getElementById('addQuestionBtn').addEventListener('click', () => {
+      const question = document.getElementById('addQuestionText').value.trim();
+      const opts = [
+        document.getElementById('addOption1').value.trim(),
+        document.getElementById('addOption2').value.trim(),
+        document.getElementById('addOption3').value.trim(),
+        document.getElementById('addOption4').value.trim(),
+      ];
+      const correct = +document.getElementById('addCorrect').value;
+      const category = document.getElementById('addCategory').value;
+      if (question && opts.every(o => o) && correct >= 0 && correct <= 3) {
+        if (!BANK[category]) BANK[category] = [];
+        BANK[category].push({ q: question, opts, a: correct });
+        saveBank();
+        renderQuestionList();
+        document.getElementById('addQuestionText').value = '';
+        document.getElementById('addOption1').value = '';
+        document.getElementById('addOption2').value = '';
+        document.getElementById('addOption3').value = '';
+        document.getElementById('addOption4').value = '';
+        document.getElementById('addCorrect').value = '';
+        document.getElementById('addQuestionText').focus();
+      } else {
+        alert('Please fill all fields correctly. Correct answer must be between 0 and 3.');
+      }
+    });
+
+    document.getElementById('resetPasswordBtn').addEventListener('click', () => {
+      const currentPassword = document.getElementById('currentPassword').value;
+      const newPassword = document.getElementById('newPassword').value;
+      const confirmPassword = document.getElementById('confirmPassword').value;
+      const errorMessage = document.getElementById('resetErrorMessage');
+
+      if (currentPassword !== ADMIN_PASSWORD) {
+        errorMessage.textContent = 'Incorrect current password.';
+        errorMessage.style.display = 'block';
+        document.getElementById('currentPassword').value = '';
+        document.getElementById('currentPassword').focus();
+        return;
+      }
+
+      if (newPassword.length < 6) {
+        errorMessage.textContent = 'New password must be at least 6 characters long.';
+        errorMessage.style.display = 'block';
+        document.getElementById('newPassword').value = '';
+        document.getElementById('confirmPassword').value = '';
+        document.getElementById('newPassword').focus();
+        return;
+      }
+
+      if (newPassword !== confirmPassword) {
+        errorMessage.textContent = 'New passwords do not match.';
+        errorMessage.style.display = 'block';
+        document.getElementById('newPassword').value = '';
+        document.getElementById('confirmPassword').value = '';
+        document.getElementById('newPassword').focus();
+        return;
+      }
+
+      ADMIN_PASSWORD = newPassword;
+      localStorage.setItem('qm_admin_password', newPassword);
+      alert('Password reset successfully!');
+      errorMessage.style.display = 'none';
+      document.getElementById('currentPassword').value = '';
+      document.getElementById('newPassword').value = '';
+      document.getElementById('confirmPassword').value = '';
+      document.getElementById('currentPassword').focus();
+    });
+
+    document.getElementById('currentPassword').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') document.getElementById('resetPasswordBtn').click();
+      if (e.key === 'Escape') {
+        document.getElementById('currentPassword').value = '';
+        document.getElementById('newPassword').value = '';
+        document.getElementById('confirmPassword').value = '';
+        document.getElementById('resetErrorMessage').style.display = 'none';
+      }
+    });
+
+    document.getElementById('newPassword').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') document.getElementById('resetPasswordBtn').click();
+      if (e.key === 'Escape') {
+        document.getElementById('currentPassword').value = '';
+        document.getElementById('newPassword').value = '';
+        document.getElementById('confirmPassword').value = '';
+        document.getElementById('resetErrorMessage').style.display = 'none';
+      }
+    });
+
+    document.getElementById('confirmPassword').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') document.getElementById('resetPasswordBtn').click();
+      if (e.key === 'Escape') {
+        document.getElementById('currentPassword').value = '';
+        document.getElementById('newPassword').value = '';
+        document.getElementById('confirmPassword').value = '';
+        document.getElementById('resetErrorMessage').style.display = 'none';
+      }
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        const editForm = document.querySelector('.form-group');
+        if (editForm) editForm.remove();
+      }
+    });
+
+    document.getElementById('adminPassword').focus();
+  </script>
+</body>
+</html>
